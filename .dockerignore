@@ -1,0 +1,7 @@
+.git
+.github
+.claude
+bin
+dist
+*.md
+security-report.*

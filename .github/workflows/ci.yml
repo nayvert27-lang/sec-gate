@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Минимальные права: ничего здесь не должно писать в репозиторий.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -count=1 ./...
+      - name: Build
+        run: go build -trimpath -o /dev/null .
+
+  security-gate:
+    name: Security gate (dogfood)
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Образ "full" содержит sec-gate, trivy, gosec и тулчейн Go.
+      - name: Build sec-gate image
+        run: docker build --target full --build-arg VERSION="${GITHUB_SHA::7}" -t sec-gate:ci .
+
+      - name: Scan repository
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/cache"
+          # Запускаем с uid раннера, чтобы отчёт был доступен для записи, а рабочая копия — для чтения.
+          set +e
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e TRIVY_CACHE_DIR=/cache/trivy -e GOCACHE=/cache/go-build -e GOPATH=/cache/go \
+            -v "$GITHUB_WORKSPACE:/workspace:ro" \
+            -v "$RUNNER_TEMP/out:/out" \
+            -v "$RUNNER_TEMP/cache:/cache" \
+            sec-gate:ci scan fs /workspace \
+              --fail-on high,critical --require-tools \
+              --format markdown --output /out/security-report.md
+          code=$?
+          set -e
+          [ -f "$RUNNER_TEMP/out/security-report.md" ] && cat "$RUNNER_TEMP/out/security-report.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: ${{ runner.temp }}/out/security-report.md
+          if-no-files-found: ignore
