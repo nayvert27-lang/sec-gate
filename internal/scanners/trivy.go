@@ -6,27 +6,27 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
-// TrivyScanner wraps the `trivy` CLI for SCA (filesystem) and container image scanning.
+// TrivyScanner оборачивает CLI `trivy` для SCA (файловая система) и сканирования образов контейнеров.
 type TrivyScanner struct {
-	// Binary is the executable name or path (default "trivy").
+	// Binary — имя исполняемого файла или путь (по умолчанию "trivy").
 	Binary string
 }
 
-// NewTrivy returns a TrivyScanner using `trivy` from $PATH.
+// NewTrivy возвращает TrivyScanner, использующий `trivy` из $PATH.
 func NewTrivy() *TrivyScanner { return &TrivyScanner{Binary: "trivy"} }
 
-// ScanFS runs `trivy fs` and maps vulnerabilities to SCA findings.
-// Only the vulnerability scanner is enabled: secrets are covered by sec-gate's
-// own scanner and enabling both would report each secret twice.
+// ScanFS запускает `trivy fs` и преобразует уязвимости в находки SCA.
+// Включён только сканер уязвимостей: секреты покрывает собственный сканер sec-gate,
+// а включение обоих сообщало бы о каждом секрете дважды.
 func (t *TrivyScanner) ScanFS(ctx context.Context, path string) ([]models.Finding, error) {
 	return t.run(ctx, models.CategorySCA,
 		"fs", "--format", "json", "--quiet", "--scanners", "vuln", path)
 }
 
-// ScanImage runs `trivy image` and maps vulnerabilities to CONTAINER findings.
+// ScanImage запускает `trivy image` и преобразует уязвимости в находки CONTAINER.
 func (t *TrivyScanner) ScanImage(ctx context.Context, image string) ([]models.Finding, error) {
 	return t.run(ctx, models.CategoryContainer,
 		"image", "--format", "json", "--quiet", "--scanners", "vuln", image)
@@ -37,15 +37,15 @@ func (t *TrivyScanner) run(ctx context.Context, cat models.Category, args ...str
 	if err != nil {
 		return nil, err
 	}
-	// Trivy exits 0 even when vulnerabilities exist (no --exit-code), so any
-	// non-zero status is a real failure (DB download, bad image, ...).
+	// Trivy завершается с кодом 0, даже если есть уязвимости (без --exit-code), поэтому любой
+	// ненулевой статус — настоящий сбой (загрузка базы, неверный образ, ...).
 	if res.ExitCode != 0 {
 		return nil, fmt.Errorf("trivy exited with status %d: %s", res.ExitCode, lastLines(res.Stderr, 5))
 	}
 	return parseTrivy(res.Stdout, cat)
 }
 
-// ---- JSON mapping -------------------------------------------------------
+// ---- сопоставление JSON ------------------------------------------------
 
 type trivyReport struct {
 	Results []struct {
@@ -63,7 +63,7 @@ type trivyReport struct {
 	} `json:"Results"`
 }
 
-// parseTrivy converts trivy's JSON report into normalized findings.
+// parseTrivy преобразует JSON-отчёт trivy в нормализованные находки.
 func parseTrivy(data []byte, cat models.Category) ([]models.Finding, error) {
 	var rep trivyReport
 	if err := json.Unmarshal(data, &rep); err != nil {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 func write(t *testing.T, root, rel, content string) {
@@ -30,7 +30,7 @@ func idsOf(fs []models.Finding) map[string]int {
 
 func TestSecretScanner_Rules(t *testing.T) {
 	root := t.TempDir()
-	// Fake credentials built by concatenation so this file isn't itself flagged by scanners.
+	// Фальшивые учётные данные собраны конкатенацией, чтобы сам этот файл не помечался сканерами.
 	write(t, root, "app.env", strings.Join([]string{
 		"AWS_KEY=AKIA" + "IOSFODNN7EXAMPLE",
 		"GH=ghp_" + strings.Repeat("a1B2c3", 6),

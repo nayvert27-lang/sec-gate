@@ -10,11 +10,11 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
-// WebhookPayload is the JSON body POSTed to --webhook-url. It carries
-// aggregate metrics only: no file paths, snippets or finding details.
+// WebhookPayload — JSON-тело, отправляемое POST-запросом на --webhook-url. Содержит
+// только агрегированные метрики: без путей к файлам, фрагментов и деталей находок.
 type WebhookPayload struct {
 	Tool        string         `json:"tool"`
 	Version     string         `json:"version"`
@@ -26,7 +26,7 @@ type WebhookPayload struct {
 	GateFailed  *bool          `json:"gate_failed,omitempty"`
 }
 
-// NewWebhookPayload derives the payload from a Report.
+// NewWebhookPayload строит полезную нагрузку из Report.
 func NewWebhookPayload(r Report) WebhookPayload {
 	p := WebhookPayload{
 		Tool:        "sec-gate",
@@ -50,15 +50,15 @@ func NewWebhookPayload(r Report) WebhookPayload {
 	return p
 }
 
-// PostWebhook sends the payload with a 10s timeout. Redirects are not followed
-// (a redirect could bounce the POST to an unintended host). Errors never
-// include the full URL, since webhook URLs commonly embed secret tokens.
+// PostWebhook отправляет полезную нагрузку с таймаутом 10 с. Перенаправления не выполняются
+// (редирект мог бы переправить POST на нежелательный хост). Ошибки никогда
+// не содержат полный URL, так как URL вебхуков часто включают секретные токены.
 func PostWebhook(ctx context.Context, rawURL string, payload WebhookPayload) error {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return fmt.Errorf("invalid webhook URL")
 	}
-	where := u.Scheme + "://" + u.Host // safe to log: no path/query/userinfo
+	where := u.Scheme + "://" + u.Host // безопасно логировать: нет пути, запроса и данных пользователя
 
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -82,7 +82,7 @@ func PostWebhook(ctx context.Context, rawURL string, payload WebhookPayload) err
 		if ctx.Err() != nil {
 			return fmt.Errorf("webhook %s: %w", where, ctx.Err())
 		}
-		return fmt.Errorf("webhook %s: request failed", where) // *url.Error would echo the full URL
+		return fmt.Errorf("webhook %s: request failed", where) // *url.Error вывел бы полный URL
 	}
 	defer resp.Body.Close()
 	io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<16))

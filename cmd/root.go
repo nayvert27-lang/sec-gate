@@ -1,4 +1,4 @@
-// Package cmd contains the Cobra command tree for sec-gate.
+// Пакет cmd содержит дерево команд Cobra для sec-gate.
 package cmd
 
 import (
@@ -7,15 +7,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Exit codes used by sec-gate.
+// Коды возврата sec-gate.
 const (
 	ExitOK          = 0
-	ExitGateFailed  = 1 // findings met or exceeded the --fail-on threshold
-	ExitRuntimeFail = 2 // bad flags, I/O errors, etc.
+	ExitGateFailed  = 1 // находки достигли порога --fail-on или превысили его
+	ExitRuntimeFail = 2 // неверные флаги, ошибки ввода-вывода и т. п.
 )
 
-// ExitError signals that the process should exit with a specific code without
-// printing a generic "error:" line (the command has already reported why).
+// ExitError сообщает, что процесс должен завершиться с определённым кодом без
+// вывода общей строки «error:» (команда уже сама сообщила причину).
 type ExitError struct {
 	Code int
 	Msg  string
@@ -23,7 +23,7 @@ type ExitError struct {
 
 func (e *ExitError) Error() string { return e.Msg }
 
-// Version is overridden at build time via -ldflags "-X github.com/example/sec-gate/cmd.Version=...".
+// Version переопределяется при сборке через -ldflags "-X github.com/nayvert27-lang/sec-gate/cmd.Version=...".
 var Version = "dev"
 
 var rootCmd = &cobra.Command{
@@ -38,11 +38,11 @@ Exit codes:
   1  quality gate failed
   2  runtime or usage error`,
 	Version:       Version,
-	SilenceUsage:  true, // don't dump usage on runtime errors
-	SilenceErrors: true, // main.go prints errors itself
+	SilenceUsage:  true, // не выводить справку при ошибках выполнения
+	SilenceErrors: true, // ошибки выводит сам main.go
 }
 
-// Execute runs the root command.
+// Execute запускает корневую команду.
 func Execute() error {
 	rootCmd.Version = Version
 	rootCmd.SetVersionTemplate(fmt.Sprintf("sec-gate %s\n", Version))

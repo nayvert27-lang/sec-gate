@@ -1,5 +1,5 @@
-// Package reporter renders scan results (console, JSON, Markdown) and posts
-// aggregated metrics to a webhook.
+// Пакет reporter формирует результаты сканирования (консоль, JSON, Markdown) и отправляет
+// агрегированные метрики на вебхук.
 package reporter
 
 import (
@@ -11,39 +11,39 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
-// Supported output formats.
+// Поддерживаемые форматы вывода.
 const (
 	FormatConsole  = "console"
 	FormatJSON     = "json"
 	FormatMarkdown = "markdown"
 )
 
-// Target describes what was scanned.
+// Target описывает, что сканировалось.
 type Target struct {
-	Type  string `json:"type"` // "fs" or "image"
+	Type  string `json:"type"` // "fs" или "image"
 	Value string `json:"value"`
 }
 
-// Gate records the quality-gate configuration and outcome.
+// Gate хранит настройки контроля качества и его результат.
 type Gate struct {
-	Threshold string `json:"threshold"` // lowest failing severity
+	Threshold string `json:"threshold"` // самый низкий критичный уровень
 	Failed    bool   `json:"failed"`
 }
 
-// Report is everything a renderer needs.
+// Report — всё, что нужно рендерерам.
 type Report struct {
 	Version     string           `json:"version"`
 	GeneratedAt time.Time        `json:"generated_at"`
 	Target      Target           `json:"target"`
-	Gate        *Gate            `json:"gate,omitempty"` // nil when --fail-on is not set
+	Gate        *Gate            `json:"gate,omitempty"` // nil, если --fail-on не задан
 	Summary     models.Summary   `json:"summary"`
 	Findings    []models.Finding `json:"findings"`
 }
 
-// NewReport assembles a Report. findings may be nil.
+// NewReport собирает Report. findings может быть nil.
 func NewReport(version, targetType, targetValue string, findings []models.Finding) Report {
 	if findings == nil {
 		findings = []models.Finding{}
@@ -57,13 +57,13 @@ func NewReport(version, targetType, targetValue string, findings []models.Findin
 	}
 }
 
-// Options tweak rendering.
+// Options настраивает отрисовку.
 type Options struct {
-	Color bool // ANSI colors (console only)
+	Color bool // цвета ANSI (только консоль)
 }
 
-// Write renders r in the given format to w. The report is built in memory and
-// written once, so a rendering error never leaves a half-written file.
+// Write выводит r в заданном формате в w. Отчёт строится в памяти и
+// записывается один раз, поэтому ошибка отрисовки не оставит наполовину записанный файл.
 func Write(w io.Writer, format string, r Report, opts Options) error {
 	var buf bytes.Buffer
 	var err error
@@ -84,12 +84,12 @@ func Write(w io.Writer, format string, r Report, opts Options) error {
 	return err
 }
 
-// ---- shared helpers -------------------------------------------------------
+// ---- общие вспомогательные функции ---------------------------------------
 
-// sanitize replaces control characters with spaces. Finding text originates
-// from scanned files and scanner output, so it is untrusted: without this a
-// crafted file could inject terminal escape sequences into CI logs.
-// With keepLayout, newlines and tabs survive (multi-line AI text).
+// sanitize заменяет управляющие символы пробелами. Текст находок берётся
+// из сканируемых файлов и вывода сканеров, поэтому ему нельзя доверять: без этого специально
+// созданный файл мог бы внедрить управляющие escape-последовательности терминала в логи CI.
+// При keepLayout переводы строк и табуляции сохраняются (многострочный текст ИИ).
 func sanitize(s string, keepLayout bool) string {
 	return strings.Map(func(r rune) rune {
 		if keepLayout && (r == '\n' || r == '\t') {
@@ -115,7 +115,7 @@ type fileCount struct {
 	Count int
 }
 
-// topFiles returns up to n files with the most findings (ties broken by name).
+// topFiles возвращает до n файлов с наибольшим числом находок (при равенстве — по имени).
 func topFiles(findings []models.Finding, n int) []fileCount {
 	counts := map[string]int{}
 	for _, f := range findings {
@@ -139,7 +139,7 @@ func topFiles(findings []models.Finding, n int) []fileCount {
 	return out
 }
 
-// sortedCategories returns category counts, largest first.
+// sortedCategories возвращает счётчики категорий, самые большие первыми.
 func sortedCategories(m map[models.Category]int) []struct {
 	Name  models.Category
 	Count int

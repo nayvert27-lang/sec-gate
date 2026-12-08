@@ -1,4 +1,4 @@
-module github.com/example/sec-gate
+module github.com/nayvert27-lang/sec-gate
 
 go 1.22
 

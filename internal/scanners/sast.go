@@ -10,22 +10,22 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
-// ErrNoGoModule means the target has no go.mod, so gosec has nothing to analyze.
+// ErrNoGoModule означает, что в цели нет go.mod, поэтому gosec нечего анализировать.
 var ErrNoGoModule = errors.New("no go.mod found (gosec only analyzes Go modules)")
 
-// GosecScanner wraps the `gosec` CLI for Go SAST.
+// GosecScanner оборачивает CLI `gosec` для SAST по Go.
 type GosecScanner struct {
-	// Binary is the executable name or path (default "gosec").
+	// Binary — имя исполняемого файла или путь (по умолчанию "gosec").
 	Binary string
 }
 
-// NewGosec returns a GosecScanner using `gosec` from $PATH.
+// NewGosec возвращает GosecScanner, использующий `gosec` из $PATH.
 func NewGosec() *GosecScanner { return &GosecScanner{Binary: "gosec"} }
 
-// Scan runs `gosec -fmt=json ./...` inside path and maps issues to SAST findings.
+// Scan запускает `gosec -fmt=json ./...` в path и преобразует замечания в находки SAST.
 func (g *GosecScanner) Scan(ctx context.Context, path string) ([]models.Finding, error) {
 	root, err := filepath.Abs(path)
 	if err != nil {
@@ -39,8 +39,8 @@ func (g *GosecScanner) Scan(ctx context.Context, path string) ([]models.Finding,
 	if err != nil {
 		return nil, err
 	}
-	// gosec exits 1 when it reports issues, so judge success by whether stdout
-	// is a valid report rather than by the exit code alone.
+	// gosec завершается с кодом 1, когда находит проблемы, поэтому успех определяем по тому,
+	// является ли stdout корректным отчётом, а не только по коду возврата.
 	findings, perr := parseGosec(res.Stdout, root)
 	if perr != nil {
 		if res.ExitCode != 0 {
@@ -51,7 +51,7 @@ func (g *GosecScanner) Scan(ctx context.Context, path string) ([]models.Finding,
 	return findings, nil
 }
 
-// ---- JSON mapping -------------------------------------------------------
+// ---- сопоставление JSON ------------------------------------------------
 
 type gosecReport struct {
 	Issues []struct {
@@ -65,12 +65,12 @@ type gosecReport struct {
 		Details string `json:"details"`
 		File    string `json:"file"`
 		Code    string `json:"code"`
-		Line    string `json:"line"` // "12" or a range like "12-15"
+		Line    string `json:"line"` // "12" или диапазон вида "12-15"
 	} `json:"Issues"`
 }
 
-// parseGosec converts gosec's JSON report into normalized findings. File paths
-// are made relative to root.
+// parseGosec преобразует JSON-отчёт gosec в нормализованные находки. Пути к файлам
+// делаются относительными к root.
 func parseGosec(data []byte, root string) ([]models.Finding, error) {
 	var rep gosecReport
 	if err := json.Unmarshal(data, &rep); err != nil {
@@ -102,8 +102,8 @@ func parseGosec(data []byte, root string) ([]models.Finding, error) {
 		}
 
 		snippet := strings.TrimSpace(is.Code)
-		// G101 = hardcoded credentials: the snippet may contain the real secret
-		// and gosec does not mask it, so never carry it forward.
+		// G101 = захардкоженные учётные данные: фрагмент может содержать настоящий секрет,
+		// а gosec его не маскирует, поэтому никогда не переносим его дальше.
 		if is.RuleID == "G101" {
 			snippet = ""
 		}

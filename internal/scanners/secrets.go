@@ -12,16 +12,16 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
-// secretRule is a regex-based detector.
+// secretRule — детектор на регулярных выражениях.
 type secretRule struct {
 	ID       string
 	Title    string
 	Severity models.Severity
 	Re       *regexp.Regexp
-	// Group is the capture group holding the secret value (0 = whole match).
+	// Group — группа захвата со значением секрета (0 = всё совпадение).
 	Group int
 }
 
@@ -41,42 +41,42 @@ var secretRules = []secretRule{
 }
 
 var (
-	// Candidate tokens for entropy analysis. '/' is excluded so file paths and
-	// URLs split into short, low-entropy pieces.
+	// Кандидаты в токены для анализа энтропии. «/» исключён, чтобы пути к файлам и
+	// URL распадались на короткие фрагменты с низкой энтропией.
 	entropyTokenRe = regexp.MustCompile(`[A-Za-z0-9+_=\-]{20,}`)
 	uuidRe         = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
-// Directories never descended into.
+// Каталоги, в которые никогда не заходим.
 var skipDirs = map[string]bool{".git": true, "node_modules": true, "vendor": true}
 
-// Files full of legitimate hashes; entropy scanning them is pure noise.
+// Файлы, полные легитимных хешей; энтропийное сканирование для них — чистый шум.
 var skipFiles = map[string]bool{
 	"go.sum": true, "package-lock.json": true, "yarn.lock": true,
 	"pnpm-lock.yaml": true, "Cargo.lock": true, "poetry.lock": true, "composer.lock": true,
 }
 
-// ignoreMarker on a line suppresses findings for that line.
+// ignoreMarker в строке подавляет находки для этой строки.
 const ignoreMarker = "sec-gate:ignore"
 
-// SecretScanner walks a directory tree looking for hardcoded secrets.
+// SecretScanner обходит дерево каталогов в поисках захардкоженных секретов.
 type SecretScanner struct {
-	// MaxFileSize skips files larger than this many bytes (default 1 MiB).
+	// MaxFileSize пропускает файлы больше этого числа байт (по умолчанию 1 МиБ).
 	MaxFileSize int64
-	// EntropyThreshold is the minimum Shannon entropy (bits/char) for a token
-	// to be reported as a generic secret (default 4.5).
+	// EntropyThreshold — минимальная энтропия Шеннона (бит/символ), при которой токен
+	// считается общим секретом (по умолчанию 4.5).
 	EntropyThreshold float64
-	// DisableEntropy turns off the entropy heuristic (regex rules only).
+	// DisableEntropy отключает энтропийную эвристику (остаются только правила на регулярных выражениях).
 	DisableEntropy bool
 }
 
-// NewSecretScanner returns a scanner with sensible defaults.
+// NewSecretScanner возвращает сканер с разумными значениями по умолчанию.
 func NewSecretScanner() *SecretScanner {
 	return &SecretScanner{MaxFileSize: 1 << 20, EntropyThreshold: 4.5}
 }
 
-// Scan walks root and returns normalized findings. Unreadable files are
-// skipped rather than aborting the scan; an unreadable root is an error.
+// Scan обходит root и возвращает нормализованные находки. Нечитаемые файлы
+// пропускаются, а не прерывают сканирование; нечитаемый root — ошибка.
 func (s *SecretScanner) Scan(root string) ([]models.Finding, error) {
 	info, err := os.Stat(root)
 	if err != nil {
@@ -92,7 +92,7 @@ func (s *SecretScanner) Scan(root string) ([]models.Finding, error) {
 			if path == root {
 				return walkErr
 			}
-			return nil // skip unreadable entries
+			return nil // пропускаем нечитаемые элементы
 		}
 		if d.IsDir() {
 			if path != root && skipDirs[d.Name()] {
@@ -101,7 +101,7 @@ func (s *SecretScanner) Scan(root string) ([]models.Finding, error) {
 			return nil
 		}
 		if !d.Type().IsRegular() || skipFiles[d.Name()] {
-			return nil // symlinks, sockets, lockfiles, ...
+			return nil // символические ссылки, сокеты, lock-файлы, ...
 		}
 		rel, rerr := filepath.Rel(root, path)
 		if rerr != nil {
@@ -129,7 +129,7 @@ func (s *SecretScanner) scanFile(path, display string) ([]models.Finding, error)
 		return nil, err
 	}
 
-	// Binary detection: a NUL byte in the first 8 KiB.
+	// Определение бинарных файлов: байт NUL в первых 8 КиБ.
 	head := make([]byte, 8192)
 	n, _ := f.Read(head)
 	if bytes.IndexByte(head[:n], 0) >= 0 {
@@ -151,7 +151,7 @@ func (s *SecretScanner) scanFile(path, display string) ([]models.Finding, error)
 		}
 		findings = append(findings, s.scanLine(line, display, lineNo)...)
 	}
-	// bufio.ErrTooLong etc.: keep what we found so far.
+	// bufio.ErrTooLong и т. п.: оставляем то, что уже нашли.
 	return findings, nil
 }
 
@@ -218,7 +218,7 @@ func overlaps(spans []span, a, b int) bool {
 	return false
 }
 
-// looksLikeSecret applies the entropy heuristic plus noise filters.
+// looksLikeSecret применяет энтропийную эвристику и фильтры шума.
 func looksLikeSecret(tok string, threshold float64) bool {
 	if uuidRe.MatchString(tok) {
 		return false
@@ -232,14 +232,14 @@ func looksLikeSecret(tok string, threshold float64) bool {
 			hasLetter = true
 		}
 	}
-	// Real keys mix letters and digits; this drops long identifiers and words.
+	// Настоящие ключи смешивают буквы и цифры; это отсекает длинные идентификаторы и слова.
 	if !hasLetter || !hasDigit {
 		return false
 	}
 	return ShannonEntropy(tok) >= threshold
 }
 
-// ShannonEntropy returns the entropy of s in bits per character.
+// ShannonEntropy возвращает энтропию s в битах на символ.
 func ShannonEntropy(s string) float64 {
 	if s == "" {
 		return 0
@@ -258,8 +258,8 @@ func ShannonEntropy(s string) float64 {
 	return h
 }
 
-// MaskSecret hides all but the first 4 characters of a secret.
-// Values of 8 characters or fewer are fully masked.
+// MaskSecret скрывает всё, кроме первых 4 символов секрета.
+// Значения длиной 8 символов и меньше маскируются полностью.
 func MaskSecret(v string) string {
 	if len(v) <= 8 {
 		return strings.Repeat("*", len(v))
@@ -267,8 +267,8 @@ func MaskSecret(v string) string {
 	return v[:4] + strings.Repeat("*", 8)
 }
 
-// maskedSnippet returns the line with line[a:b] masked, trimmed around the
-// match so minified files don't produce giant snippets.
+// maskedSnippet возвращает строку с замаскированным line[a:b], обрезанную вокруг
+// совпадения, чтобы минифицированные файлы не давали огромных фрагментов.
 func maskedSnippet(line string, a, b int) string {
 	masked := line[:a] + MaskSecret(line[a:b]) + line[b:]
 	masked = strings.TrimSpace(masked)
@@ -281,9 +281,9 @@ func maskedSnippet(line string, a, b int) string {
 
 var pemBlockRe = regexp.MustCompile(`(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)`)
 
-// RedactSecrets masks every secret-looking value (regex rules, PEM private key
-// blocks, high-entropy tokens) in free text. Use it on anything that leaves the
-// machine, e.g. LLM prompts. It is idempotent: already-masked values stay masked.
+// RedactSecrets маскирует любое похожее на секрет значение (правила на регулярных выражениях, блоки
+// приватных ключей PEM, токены с высокой энтропией) в свободном тексте. Применяйте к чему угодно, что покидает
+// машину, например к промптам LLM. Операция идемпотентна: уже замаскированные значения остаются замаскированными.
 func RedactSecrets(text string) string {
 	text = pemBlockRe.ReplaceAllString(text, "[REDACTED PRIVATE KEY]")
 
@@ -310,7 +310,7 @@ func RedactSecrets(text string) string {
 	var sb strings.Builder
 	pos := 0
 	for _, sp := range spans {
-		if sp.start < pos { // overlaps a span already masked
+		if sp.start < pos { // пересекается с уже замаскированным диапазоном
 			continue
 		}
 		sb.WriteString(text[pos:sp.start])

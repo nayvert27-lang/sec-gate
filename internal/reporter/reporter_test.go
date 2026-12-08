@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 func sample() Report {
@@ -46,11 +46,11 @@ func TestMarkdown(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
-	// Untrusted text must not break the table or inject HTML.
+	// Недоверенный текст не должен ломать таблицу или внедрять HTML.
 	if !strings.Contains(out, `pipe \| in &lt;b&gt;title&lt;/b&gt;`) {
 		t.Errorf("cell not escaped:\n%s", out)
 	}
-	// AI text contains ``` so the surrounding fence must be longer.
+	// Текст ИИ содержит ```, поэтому окружающее ограждение должно быть длиннее.
 	if !strings.Contains(out, "````text\nRotate it.") {
 		t.Errorf("fence not widened:\n%s", out)
 	}
@@ -79,7 +79,7 @@ func TestJSON(t *testing.T) {
 
 func TestConsole(t *testing.T) {
 	r := sample()
-	r.Findings[0].Title = "evil\x1b[31m title" // terminal escape injection attempt
+	r.Findings[0].Title = "evil\x1b[31m title" // попытка внедрения escape-последовательности терминала
 	out := render(t, FormatConsole, r)
 	if strings.Contains(out, "\x1b") {
 		t.Errorf("escape sequence leaked:\n%q", out)
@@ -126,7 +126,7 @@ func TestWebhook(t *testing.T) {
 	if got["by_severity"].(map[string]any)["CRITICAL"].(float64) != 1 {
 		t.Errorf("by_severity: %v", got["by_severity"])
 	}
-	// Metrics only: no finding details may be present.
+	// Только метрики: никаких деталей находок быть не должно.
 	raw, _ := json.Marshal(got)
 	for _, leak := range []string{".env", "AWS key", "findings"} {
 		if strings.Contains(string(raw), leak) {

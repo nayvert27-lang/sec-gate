@@ -6,7 +6,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 const markdownTemplate = `# Security Report
@@ -74,7 +74,7 @@ type mdAI struct {
 
 type mdData struct {
 	Report
-	Target     string // shadows Report.Target with the rendered inline-code text
+	Target     string // перекрывает Report.Target текстом, отрисованным как inline-код
 	Generated  string
 	Severities []struct {
 		Name  models.Severity
@@ -115,7 +115,7 @@ func renderMarkdown(w io.Writer, r Report) error {
 	return mdTmpl.Execute(w, view)
 }
 
-// mdCell makes untrusted text safe for a single table cell.
+// mdCell делает недоверенный текст безопасным для одной ячейки таблицы.
 func mdCell(s string) string {
 	s = truncate(sanitize(s, false), 200)
 	s = strings.NewReplacer(
@@ -130,8 +130,8 @@ func inlineCode(s string) string {
 
 var backtickRun = regexp.MustCompile("`+")
 
-// fenceFor returns a backtick fence longer than any run inside text, so
-// LLM output containing ``` cannot break out of the block.
+// fenceFor возвращает ограждение из обратных кавычек длиннее любой серии внутри текста,
+// чтобы вывод LLM с ``` не мог вырваться из блока.
 func fenceFor(text string) string {
 	longest := 2
 	for _, m := range backtickRun.FindAllString(text, -1) {

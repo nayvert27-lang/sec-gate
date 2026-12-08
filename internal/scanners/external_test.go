@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 const trivyFixture = `{
@@ -101,7 +101,7 @@ func TestGosecNeedsGoMod(t *testing.T) {
 	}
 }
 
-// fakeTool writes an executable shell script that prints stdout and exits with code.
+// fakeTool записывает исполняемый shell-скрипт, который печатает stdout и завершается с кодом code.
 func fakeTool(t *testing.T, stdout string, code int) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {

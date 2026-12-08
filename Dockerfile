@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Pinned tool versions (override with --build-arg).
+# Зафиксированные версии инструментов (переопределяются через --build-arg).
 ARG TRIVY_VERSION=0.58.1
 
-# ---- trivy binary source --------------------------------------------------
+# ---- источник бинарного файла trivy ---------------------------------------
 FROM aquasec/trivy:${TRIVY_VERSION} AS trivy
 
-# ---- build sec-gate -------------------------------------------------------
+# ---- сборка sec-gate ------------------------------------------------------
 FROM golang:1.24-alpine AS builder
 ARG VERSION=dev
 WORKDIR /src
@@ -14,13 +14,13 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath \
-      -ldflags "-s -w -X github.com/example/sec-gate/cmd.Version=${VERSION}" \
+      -ldflags "-s -w -X github.com/nayvert27-lang/sec-gate/cmd.Version=${VERSION}" \
       -o /out/sec-gate .
-# gosec is only used by the "full" target below.
+# gosec используется только целью "full" ниже.
 ARG GOSEC_VERSION=v2.21.4
 RUN CGO_ENABLED=0 GOBIN=/out go install github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}
 
-# ---- shared runtime base: sec-gate + trivy, non-root ---------------------
+# ---- общая рабочая база: sec-gate + trivy, без root -----------------------
 FROM alpine:3.20 AS base
 RUN apk add --no-cache ca-certificates \
  && adduser -D -u 10001 -h /home/secgate secgate \
@@ -35,8 +35,8 @@ USER 10001:10001
 ENTRYPOINT ["/usr/local/bin/sec-gate"]
 CMD ["--help"]
 
-# ---- full: adds gosec + the Go toolchain gosec needs to load packages ------
-# Build with: docker build --target full -t sec-gate:full .
+# ---- full: добавляет gosec и тулчейн Go, нужный gosec для загрузки пакетов -
+# Сборка: docker build --target full -t sec-gate:full .
 FROM base AS full
 USER root
 COPY --from=builder /usr/local/go /usr/local/go
@@ -47,5 +47,5 @@ ENV PATH=/usr/local/go/bin:$PATH \
     GOFLAGS=-buildvcs=false
 USER 10001:10001
 
-# ---- default target: slim image (gosec is skipped with a warning) --------
+# ---- цель по умолчанию: лёгкий образ (gosec пропускается с предупреждением) -
 FROM base AS final

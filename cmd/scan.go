@@ -13,13 +13,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/example/sec-gate/internal/ai"
-	"github.com/example/sec-gate/internal/models"
-	"github.com/example/sec-gate/internal/reporter"
-	"github.com/example/sec-gate/internal/scanners"
+	"github.com/nayvert27-lang/sec-gate/internal/ai"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/reporter"
+	"github.com/nayvert27-lang/sec-gate/internal/scanners"
 )
 
-// scanOptions holds the flags shared by every `scan` subcommand.
+// scanOptions содержит флаги, общие для всех подкоманд `scan`.
 type scanOptions struct {
 	failOn     []string
 	output     string
@@ -29,14 +29,14 @@ type scanOptions struct {
 
 	requireTools bool
 
-	// Resolved from the raw flags by validate().
+	// Вычисляется из исходных флагов в validate().
 	threshold   models.Severity
 	gateEnabled bool
 }
 
 var scanOpts scanOptions
 
-// scanTimeout bounds all external scanner runs (trivy may download its DB).
+// scanTimeout ограничивает время всех запусков внешних сканеров (trivy может скачивать свою базу).
 const scanTimeout = 15 * time.Minute
 
 var validFormats = []string{"console", "json", "markdown"}
@@ -46,7 +46,7 @@ func init() {
 	scanCmd.AddCommand(scanFSCmd)
 	scanCmd.AddCommand(scanImageCmd)
 
-	// Persistent flags: available on `scan`, `scan fs` and `scan image`.
+	// Постоянные флаги: доступны для `scan`, `scan fs` и `scan image`.
 	pf := scanCmd.PersistentFlags()
 	pf.StringSliceVar(&scanOpts.failOn, "fail-on", nil,
 		"exit 1 if any finding is at or above this severity (e.g. --fail-on high,critical)")
@@ -107,7 +107,7 @@ type scanTarget struct {
 	value string
 }
 
-// validate checks flag values early so CI fails fast with a clear message.
+// validate рано проверяет значения флагов, чтобы CI быстро падал с понятным сообщением.
 func (o *scanOptions) validate() error {
 	o.format = strings.ToLower(strings.TrimSpace(o.format))
 	valid := false
@@ -136,14 +136,14 @@ func (o *scanOptions) validate() error {
 	return nil
 }
 
-// runScan is the orchestration entry point. Step 1 only wires the flags;
-// scanners, AI, reporting and webhook are plugged in during later steps.
+// runScan — точка входа оркестрации. Шаг 1 только подключает флаги;
+// сканеры, ИИ, отчёты и вебхук подключаются на следующих шагах.
 func runScan(cmd *cobra.Command, target scanTarget) error {
 	out := cmd.ErrOrStderr()
 	fmt.Fprintf(out, "sec-gate: scanning %s %q (format=%s, ai-explain=%t)\n",
 		target.kind, target.value, scanOpts.format, scanOpts.aiExplain)
 
-	// Fail fast on missing LLM config, before spending minutes scanning.
+	// Быстро падаем при отсутствии настройки LLM, не тратя минуты на сканирование.
 	var advisor *ai.Advisor
 	if scanOpts.aiExplain {
 		var err error
@@ -152,7 +152,7 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 		}
 	}
 
-	// Fail fast, before any slow scanner runs, if a required tool is absent.
+	// Быстро падаем, до запуска медленных сканеров, если нет нужного инструмента.
 	if scanOpts.requireTools {
 		if err := checkRequiredTools(target); err != nil {
 			return err
@@ -163,8 +163,8 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 	defer cancel()
 
 	var findings []models.Finding
-	// add appends a scanner's results. A missing external tool only warns
-	// (per spec); any other failure aborts so a broken scan can't pass the gate.
+	// add добавляет результаты сканера. Отсутствие внешнего инструмента только предупреждает
+	// (по спецификации); любая другая ошибка прерывает работу, чтобы сломанное сканирование не прошло контроль.
 	add := func(name string, fs []models.Finding, err error) error {
 		switch {
 		case err == nil:
@@ -202,7 +202,7 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 	}
 	models.Sort(findings)
 
-	// AI remediation is best-effort: failures warn but never change the gate result.
+	// Рекомендации ИИ — по возможности: сбои дают предупреждение, но не меняют результат контроля.
 	if advisor != nil {
 		n, err := advisor.Enrich(ctx, findings)
 		fmt.Fprintf(out, "sec-gate: AI remediation added to %d finding(s)\n", n)
@@ -211,7 +211,7 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 		}
 	}
 
-	// Evaluate the gate first so the report can show its outcome.
+	// Сначала вычисляем результат контроля, чтобы отчёт мог его показать.
 	gateFailed := scanOpts.gateEnabled && models.ExceedsThreshold(findings, scanOpts.threshold)
 	rep := reporter.NewReport(Version, string(target.kind), target.value, findings)
 	if scanOpts.gateEnabled {
@@ -222,7 +222,7 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 		return err
 	}
 
-	// Webhook is best-effort metrics reporting: warn on failure, keep the gate result.
+	// Вебхук — метрики по возможности: при сбое предупреждаем и сохраняем результат контроля.
 	if scanOpts.webhookURL != "" {
 		if err := reporter.PostWebhook(ctx, scanOpts.webhookURL, reporter.NewWebhookPayload(rep)); err != nil {
 			fmt.Fprintf(out, "warning: %v\n", err)
@@ -238,7 +238,7 @@ func runScan(cmd *cobra.Command, target scanTarget) error {
 	return nil
 }
 
-// writeReport renders the report to --output, or to stdout when unset.
+// writeReport выводит отчёт в --output, а если он не задан — в stdout.
 func writeReport(cmd *cobra.Command, rep reporter.Report) error {
 	if scanOpts.output == "" {
 		color := false
@@ -265,8 +265,8 @@ func writeReport(cmd *cobra.Command, rep reporter.Report) error {
 	return nil
 }
 
-// checkRequiredTools verifies the external binaries this scan needs. gosec is
-// only required when the target is a Go module (otherwise it is not applicable).
+// checkRequiredTools проверяет внешние бинарные файлы, нужные для этого сканирования. gosec
+// нужен только для Go-модуля (иначе он неприменим).
 func checkRequiredTools(target scanTarget) error {
 	need := []string{"trivy"}
 	if target.kind == targetFS {

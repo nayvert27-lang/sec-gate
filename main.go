@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/example/sec-gate/cmd"
+	"github.com/nayvert27-lang/sec-gate/cmd"
 )
 
 func main() {
@@ -16,6 +16,6 @@ func main() {
 			os.Exit(exitErr.Code)
 		}
 		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(2) // runtime/usage errors are distinct from gate failures (1)
+		os.Exit(2) // ошибки выполнения и использования отличаются от провала контроля (1)
 	}
 }

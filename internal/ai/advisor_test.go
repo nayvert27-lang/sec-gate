@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 const fakeAWS = "AKIA" + "IOSFODNN7EXAMPLE"
@@ -28,7 +28,7 @@ func okHandler(reply string, seen *[]string, hits *atomic.Int32) http.HandlerFun
 	return func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		b, _ := io.ReadAll(r.Body)
-		*seen = append(*seen, string(b)) // tests run with Concurrency 1 where this matters
+		*seen = append(*seen, string(b)) // тесты запускаются с Concurrency 1 там, где это важно
 		if r.Header.Get("Authorization") != "Bearer test-key" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -50,7 +50,7 @@ func TestEnrich_OnlyCriticalHigh_AndMasksSecrets(t *testing.T) {
 	findings := []models.Finding{
 		{ID: "SECRET-AWS-ACCESS-KEY", Tool: models.ToolSecretScanner, Category: models.CategorySecret,
 			Severity: models.SeverityCritical, Title: "AWS key", FilePath: ".env", LineNumber: 1,
-			// An unmasked secret in free text must still be redacted before sending.
+			// Незамаскированный секрет в свободном тексте всё равно должен быть скрыт перед отправкой.
 			Description: "leaked " + fakeAWS, CodeSnippet: "KEY=" + fakeAWS},
 		{ID: "G401", Severity: models.SeverityMedium, Title: "weak crypto"},
 		{ID: "CVE-1", Severity: models.SeverityHigh, Title: "vuln"},

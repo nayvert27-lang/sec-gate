@@ -6,15 +6,15 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"github.com/example/sec-gate/internal/models"
+	"github.com/nayvert27-lang/sec-gate/internal/models"
 )
 
 var severityColor = map[models.Severity]string{
-	models.SeverityCritical: "\x1b[1;31m", // bold red
-	models.SeverityHigh:     "\x1b[31m",   // red
-	models.SeverityMedium:   "\x1b[33m",   // yellow
-	models.SeverityLow:      "\x1b[36m",   // cyan
-	models.SeverityInfo:     "\x1b[2m",    // dim
+	models.SeverityCritical: "\x1b[1;31m", // жирный красный
+	models.SeverityHigh:     "\x1b[31m",   // красный
+	models.SeverityMedium:   "\x1b[33m",   // жёлтый
+	models.SeverityLow:      "\x1b[36m",   // голубой
+	models.SeverityInfo:     "\x1b[2m",    // приглушённый
 }
 
 const colorReset = "\x1b[0m"
@@ -29,7 +29,7 @@ func renderConsole(w io.Writer, r Report, opts Options) error {
 
 	fmt.Fprintf(w, "sec-gate %s scan: %s\n\n", sanitize(r.Target.Type, false), sanitize(r.Target.Value, false))
 
-	// Summary line: always show every severity so trends are easy to compare.
+	// Итоговая строка: всегда показываем все уровни критичности, чтобы тренды было легко сравнивать.
 	parts := make([]string, 0, len(models.AllSeverities))
 	for _, sev := range models.AllSeverities {
 		parts = append(parts, paint(sev, fmt.Sprintf("%s %d", sev, r.Summary.BySeverity[sev])))

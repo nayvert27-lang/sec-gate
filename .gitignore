@@ -3,5 +3,4 @@
 /sec-gate
 security-report.*
 .env
-.claude/
 .DS_Store
